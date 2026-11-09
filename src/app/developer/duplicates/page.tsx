@@ -184,7 +184,7 @@ export default async function DuplicatesPage() {
     return name
       .toLowerCase()
       .replace(/\b(llc|inc|corp|ltd|co|company|the|and|&)\b/g, "")
-      .replace(/[''.,\-]/g, "")
+      .replace(/[''.,-]/g, "")
       .replace(/\s+/g, " ")
       .trim();
   }

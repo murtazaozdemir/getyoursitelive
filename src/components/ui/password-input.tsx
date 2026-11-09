@@ -15,7 +15,7 @@ export function PasswordInput({ className, ...props }: PasswordInputProps) {
         {...props}
         type={show ? "text" : "password"}
         className={className}
-        style={{ paddingRight: "2.5rem", ...(props.style ?? {}) }}
+        style={{ paddingRight: "2.5rem", ...props.style }}
       />
       <button
         type="button"
