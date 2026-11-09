@@ -59,7 +59,9 @@ next-env.d.ts
 
 # sensitive data — not for public repo
 data/users.json
-# prospects.json is committed so it deploys to Vercel for the seed-blob endpoint
+# R2 dumps of the live tables: users, reset tokens, invitations, audit log, prospects.
+# This repo is PUBLIC — these must never be committed.
+r2-backup/
 
 # internal sales docs — not for public repo
 HANDOUT-PROPOSAL-*.md
