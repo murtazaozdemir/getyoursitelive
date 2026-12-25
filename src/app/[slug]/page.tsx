@@ -5,6 +5,7 @@ import { getBusinessBySlug } from "@/lib/db";
 import { renderSiteHTML } from "@/lib/site-renderer";
 import { logProspectVisit } from "@/lib/prospect-visits";
 import { getCloudflareContext } from "@opennextjs/cloudflare";
+import { serializeForScript } from "@/lib/serialize-script";
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://getyoursitelive.com";
 
@@ -18,6 +19,12 @@ export const dynamic = "force-dynamic";
 // ---------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------
+
+/** schema.org day names, keyed by this app's hoursSchedule keys. */
+const SCHEMA_DAY_NAMES: Record<string, string> = {
+  mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday",
+  fri: "Friday", sat: "Saturday", sun: "Sunday",
+};
 
 /** Extract "City, ST" from a full address string. */
 function cityFromAddress(address: string): string {
@@ -37,21 +44,12 @@ function buildJsonLd(biz: NonNullable<Awaited<ReturnType<typeof getBusinessBySlu
 
   const openingHours = Object.entries(biz.hoursSchedule)
     .filter(([, day]) => day !== null)
-    .map(([dayKey, day]) => {
-      const dayMap: Record<string, string> = {
-        mon: "Mo", tue: "Tu", wed: "We", thu: "Th",
-        fri: "Fr", sat: "Sa", sun: "Su",
-      };
-      return {
-        "@type": "OpeningHoursSpecification",
-        dayOfWeek: `https://schema.org/${
-          { mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday",
-            fri: "Friday", sat: "Saturday", sun: "Sunday" }[dayKey]
-        }`,
-        opens: (day as { open: string; close: string }).open,
-        closes: (day as { open: string; close: string }).close,
-      };
-    });
+    .map(([dayKey, day]) => ({
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: `https://schema.org/${SCHEMA_DAY_NAMES[dayKey]}`,
+      opens: (day as { open: string; close: string }).open,
+      closes: (day as { open: string; close: string }).close,
+    }));
 
   const localBusiness = {
     "@context": "https://schema.org",
@@ -100,7 +98,7 @@ export async function generateMetadata({
   const biz = await getBusinessBySlug(slug);
   if (!biz) return { title: "Not Found" };
 
-  const { name, phone, address, tagline } = biz.businessInfo;
+  const { name, phone, address } = biz.businessInfo;
   const city = cityFromAddress(address);
   const category = biz.category ?? "Car repair and maintenance service";
   const pageUrl = `${BASE_URL}/${slug}`;
@@ -173,7 +171,7 @@ export default async function BusinessPage({
   const siteHTML = renderSiteHTML(business);
 
   // Serialize only what the client-side interactions need
-  const clientData = JSON.stringify({
+  const clientData = serializeForScript({
     testimonials: business.testimonials,
     services: business.services,
     photos: business.photos,
@@ -187,8 +185,9 @@ export default async function BusinessPage({
         <script
           key={i}
           type="application/ld+json"
-          // biome-ignore lint/security/noDangerouslySetInnerHtml: structured data, not user input
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+          // biome-ignore lint/security/noDangerouslySetInnerHtml: serializeForScript escapes
+          // `<` to \u003c, so no field can close this tag early.
+          dangerouslySetInnerHTML={{ __html: serializeForScript(schema) }}
         />
       ))}
 
@@ -207,7 +206,8 @@ export default async function BusinessPage({
 
       {/* Pass business data to client-side interactions */}
       <script
-        // biome-ignore lint/security/noDangerouslySetInnerHtml: serialized business data
+        // biome-ignore lint/security/noDangerouslySetInnerHtml: clientData comes from
+        // serializeForScript, which escapes `<` and the JS line terminators.
         dangerouslySetInnerHTML={{
           __html: `window.__BUSINESS=${clientData};`,
         }}

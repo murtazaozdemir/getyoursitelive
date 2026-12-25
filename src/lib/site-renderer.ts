@@ -15,7 +15,7 @@
  *   data-edit-list="json.path"  → marks list container as reorderable
  */
 
-import type { Business, BusinessVisibility, HoursSchedule, DaySchedule } from "./business-types";
+import type { Business, BusinessVisibility, HoursSchedule } from "./business-types";
 
 // ─── SVG Icons ──────────────────────────────────────────────────────
 

@@ -13,6 +13,8 @@ export function NewBusinessForm() {
   const router = useRouter();
   const [slug, setSlug] = useState("");
   const [name, setName] = useState("");
+  const [address, setAddress] = useState("");
+  const [phone, setPhone] = useState("");
   const [category, setCategory] = useState(CATEGORIES[0]);
   const [theme, setTheme] = useState<ThemeName>("modern");
   const [error, setError] = useState<string | null>(null);
@@ -26,6 +28,10 @@ export function NewBusinessForm() {
       const template = getTemplateForCategory(category);
       const business = template.buildBlankBusiness(slug, name, theme);
       business.category = category;
+      // buildBlankBusiness leaves address and phone empty, but
+      // validateBusiness (and createBusinessAction with it) requires both.
+      business.businessInfo.address = address.trim();
+      business.businessInfo.phone = phone.trim();
       const res = await createBusinessAction(business);
       if (res.ok) {
         router.push(`/${res.slug}/admin`);
@@ -65,6 +71,31 @@ export function NewBusinessForm() {
         </label>
 
         <label className="admin-field">
+          <span className="admin-field-label">Address</span>
+          <input
+            className="admin-input"
+            value={address}
+            required
+            placeholder="123 Main Street, Clifton, NJ 07011"
+            onChange={(e) => setAddress(e.target.value)}
+            disabled={isPending}
+          />
+        </label>
+
+        <label className="admin-field">
+          <span className="admin-field-label">Phone</span>
+          <input
+            className="admin-input"
+            type="tel"
+            value={phone}
+            required
+            placeholder="973-555-0100"
+            onChange={(e) => setPhone(e.target.value)}
+            disabled={isPending}
+          />
+        </label>
+
+        <label className="admin-field">
           <span className="admin-field-label">Category</span>
           <select
             className="admin-input"
@@ -98,7 +129,7 @@ export function NewBusinessForm() {
       <div className="admin-editor-toolbar">
         <div />
         <div className="admin-editor-toolbar-right">
-          <button type="submit" className="admin-btn admin-btn--primary" disabled={isPending || !slug || !name}>
+          <button type="submit" className="admin-btn admin-btn--primary" disabled={isPending || !slug || !name || !address.trim() || !phone.trim()}>
             {isPending ? "Creating\u2026" : "Create business"}
           </button>
         </div>

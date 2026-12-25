@@ -14,6 +14,14 @@ The site is sold by **Murtaza Ozdemir** (Clifton, NJ) under the brand
 **"Get Your Site Live"** for a one-time $500, no monthly fees, the client
 owns the domain and site forever.
 
+## Open work lives in TODO.md
+
+`TODO.md` at the repo root is the home of this app's open findings and audit
+trail (Rule 25) — security findings, their judgements, and what was waived or
+left standing. Read it before starting work. The `📋 TODO — Future Phases`
+section further down *this* file is an older phase backlog and is not the same
+list; where the two disagree, `TODO.md` is current.
+
 ## Architecture summary
 
 - **Stack:** Next.js 16 (Turbopack) · React 19 · TypeScript · Tailwind 4 · Cloudflare Pages (hosting) · Cloudflare D1 (SQLite edge DB) · Cloudflare R2 (file uploads) · Server-rendered

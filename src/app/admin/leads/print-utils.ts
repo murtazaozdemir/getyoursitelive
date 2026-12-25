@@ -900,8 +900,17 @@ export function showLeadsMap(prospects: PrintableProspect[], userHome: UserHome)
 <head>
 <title>Leads Map \u2014 ${prospects.length} locations</title>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<!-- Subresource Integrity: this document is written into an about:blank window,
+     which inherits the opener's origin, so a tampered unpkg response would run
+     same-origin with the admin session. The hashes below were computed from the
+     bytes unpkg serves for leaflet 1.9.4; crossorigin is required for the
+     browser to enforce them on a cross-origin fetch. -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin="anonymous" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+        crossorigin="anonymous"></script>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { width: 100%; height: 100%; font-family: Arial, sans-serif; }

@@ -60,7 +60,9 @@ export function DuplicatesView({ groups: initialGroups }: { groups: DupeGroup[] 
   const [transferring, setTransferring] = useState<Set<string>>(new Set());
   const [pendingTransfer, setPendingTransfer] = useState<Set<string>>(new Set());
 
-  async function handleTransferAndDelete(dupeSlug: string, keepSlug: string, status: string) {
+  // Signature mirrors confirmTransferAndDelete below; this one only opens the
+  // confirmation, so the other two arguments are deliberately unread here.
+  async function handleTransferAndDelete(dupeSlug: string, _keepSlug: string, _status: string) {
     setPendingTransfer((prev) => new Set(prev).add(dupeSlug));
   }
 

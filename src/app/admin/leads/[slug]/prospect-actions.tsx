@@ -9,7 +9,6 @@ import {
   EditInfoForm,
   EditDomainsForm,
   CreateLoginForm,
-  RemoveLockButton,
   DeleteButton,
 } from "./prospect-forms";
 

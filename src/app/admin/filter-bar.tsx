@@ -139,7 +139,6 @@ export function FilterSortBar(config: FilterBarConfig) {
 
     const curState = config.filterState ?? "";
     const curCity = config.filterCity ?? "";
-    const curZip = config.filterZip ?? "";
 
     // States: show all unique states (always full list)
     const stSet = new Set<string>();
@@ -167,7 +166,7 @@ export function FilterSortBar(config: FilterBarConfig) {
       visibleCities: [...ciSet].sort(),
       visibleZips: [...zpSet].sort(),
     };
-  }, [tuples, config.states, config.cities, config.zips, config.filterState, config.filterCity, config.filterZip]);
+  }, [tuples, config.states, config.cities, config.zips, config.filterState, config.filterCity]);
 
   const currentSort = config.sortBy && config.sortDir
     ? `${config.sortBy}:${config.sortDir}`

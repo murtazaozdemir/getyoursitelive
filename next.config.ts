@@ -18,7 +18,19 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   // Disable browser features we don't use
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  // Force HTTPS for a year. Deliberately WITHOUT `includeSubDomains` and
+  // without `preload`: both are effectively irreversible for the cache
+  // lifetime, and whether every *.getyoursitelive.com host serves HTTPS was
+  // not verifiable from here. Add them once that is confirmed.
+  { key: "Strict-Transport-Security", value: "max-age=31536000" },
 ];
+
+// NOTE — Content-Security-Policy is still absent, on purpose, and is tracked in
+// TODO.md rather than added blind. A useful policy here has to allow the two
+// inline <script> bodies in src/app/[slug]/page.tsx and unpkg.com for the
+// leads-map popup, and it would apply to 90+ live client preview sites with no
+// way to verify it in a browser from this environment. It wants a
+// Content-Security-Policy-Report-Only rollout first, not a one-line guess.
 
 const nextConfig: NextConfig = {
   async headers() {

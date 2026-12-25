@@ -19,6 +19,21 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Gate: these run BEFORE the build, so a failure stops the deploy rather
+      # than shipping. Until 2026-12-25 nothing at all stood between a merge to
+      # main and production.
+      #
+      # `npm run lint` is deliberately NOT here yet: eslint reports 34
+      # pre-existing errors (mostly react-hooks/set-state-in-effect and
+      # react-hooks/static-components), so adding it would make this gate red on
+      # the first push that changed nothing, and an always-red gate gets
+      # ignored. Clearing those is tracked in TODO.md.
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
       - name: Build with OpenNext
         run: npx @opennextjs/cloudflare build
 

@@ -11,7 +11,6 @@ import type { Business } from "@/lib/business-types";
 import type { ThemeName } from "@/types/site";
 import type { VerticalTemplate } from "./types";
 import {
-  defaultHoursSchedule,
   defaultHoursScheduleWeekdayOnly,
   defaultFooter,
   defaultNavLabels,
