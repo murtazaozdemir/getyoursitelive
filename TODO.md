@@ -184,6 +184,51 @@ build. **Run `npx @opennextjs/cloudflare build` locally before deploying.**
       <!-- fid: docs/claude-md-does-not-point-at-todo -->
 - [x] **low** `dirty-worktree`. Committed.
       <!-- fid: gitstate/dirty-worktree -->
+- [x] **medium** `unpushed-commits`. Resolved: `main` pushed to
+      `origin/main` at `06ba625` on 2026-12-25, `git status -sb` now reads
+      `## main...origin/main` with no divergence. **But read the next item
+      before pushing anything from this repo again.**
+      <!-- fid: gitstate/unpushed-commits -->
+
+### Near-miss caught while pushing — a 202 MB D1 dump in a public repo
+
+`db/backups/getyoursitelive-db-2026-09-12.sql` was committed in `e100d3f`
+(2026-11-09) and sat in local, unpushed history for six weeks. This repo is
+**public** (confirmed: the unauthenticated GitHub API returns 200). The dump
+holds the live `users` table **including `password_hash`**, the
+`password_resets` and `invitations` bearer-token tables, **56,748
+`prospect_visits` rows each carrying a visitor IP**, 1,946 `prospects` contact
+records and 1,996 `audit_log` rows.
+
+The `.gitignore` written *in that same commit* says precisely this must never
+happen — "R2 dumps of the live tables ... This repo is PUBLIC — these must
+never be committed" — but it only covered `r2-backup/`, never `db/backups/`.
+
+- **Nothing was exposed.** Before the rewrite, `git ls-remote` showed only
+  `main` @ `04af15b` and `backup-2026-04-24`, and the file was in neither.
+  Confirmed absent from `origin/main` after the push too. **No credential
+  rotation is needed.** It would also have been rejected anyway: 202 MB is over
+  GitHub's 100 MB per-file limit.
+- Removed from all four unpushed commits with `git filter-branch`, keeping
+  `e100d3f`'s own `.gitignore` improvement. Verified the only difference against
+  the pre-rewrite tree was the dump itself.
+- `filter-branch` resets the working tree, so it **deleted the 202 MB backup
+  from disk**. Restored from the `pre-dump-rewrite` tag, byte-identical
+  (211,486,039 bytes, sha256 `4da032da...faa559`), and `db/backups/` is now
+  gitignored so it cannot be re-staged.
+- The local tag `pre-dump-rewrite` still points at the old history and keeps the
+  blob alive in `.git`. It was never pushed. Delete it (`git tag -d
+  pre-dump-rewrite`) and run `git gc --prune=now` once you are satisfied, to
+  reclaim the ~200 MB.
+- **For the auditor, and this is a gap in the rules rather than in this app:**
+  `bugdetect` saw this exact file and recorded it false-positive on 2026-11-12,
+  correctly — for the *size* probe ("a D1 dump, not source; a line-count alarm
+  has no meaning here"). No probe anywhere asks whether a **committed artifact
+  contains live credentials or personal data**, or whether the repo it sits in
+  is public. A 78k-line dump of `users.password_hash` and 56k visitor IPs read
+  to all fifteen probes as a tidy, well-judged non-finding. Worth raising in
+  `reusable/TODO.md`.
+
 
 ### Found by the new tests, not by any probe
 
@@ -218,18 +263,6 @@ build. **Run `npx @opennextjs/cloudflare build` locally before deploying.**
       the reports, then enforce. Note HSTS may also be set at the Cloudflare
       zone (SSL/TLS → Edge Certificates) — check before relying on two places.
       <!-- fid: scanner/VG405:next.config.ts:24:c9e2a1 -->
-- [ ] **medium** `unpushed-commits`. Real and unchanged: `main` is ahead of
-      `origin/main` by 2, now more with this pass. **Not pushed, deliberately,
-      and this needs Murtaza's decision rather than mine.** A push to `main`
-      *is* the production deploy trigger (`on: push: branches: [main]`), and
-      this pass bumps the framework across three minor versions on a build that
-      could not be completed in this sandbox. Pushing would ship that
-      unverified. The resolution that costs nothing is a branch push
-      (`git push origin HEAD:audit-2026-12-25`) — off this disk, nothing
-      deployed — but even that is an outward-facing action on a public repo, so
-      it was left for him. Also note `@{upstream}..HEAD` is the *tracking* ref:
-      `git ls-remote --heads origin main` is what settles it.
-      <!-- fid: gitstate/unpushed-commits -->
 - [ ] **34 pre-existing eslint errors** block adding `npm run lint` to the CI
       gate. Mostly `react-hooks/set-state-in-effect` and
       `react-hooks/static-components` across ~14 files (`filter-bar.tsx:180`,
