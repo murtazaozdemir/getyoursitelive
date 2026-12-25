@@ -226,8 +226,13 @@ never be committed" — but it only covered `r2-backup/`, never `db/backups/`.
   has no meaning here"). No probe anywhere asks whether a **committed artifact
   contains live credentials or personal data**, or whether the repo it sits in
   is public. A 78k-line dump of `users.password_hash` and 56k visitor IPs read
-  to all fifteen probes as a tidy, well-judged non-finding. Worth raising in
-  `reusable/TODO.md`.
+  to all fifteen probes as a tidy, well-judged non-finding. **Confirmed by the
+  cleartoship session on 2026-12-25**, so this is measured rather than inferred:
+  no rule covers it — `.sql` files *are* read, and a small dump with a `users`
+  table holding `password_hash` plus an `INSERT` produced no finding at all.
+  Whether it earns a rule is that repo's decision, not ours; per
+  `/Users/Shared/CLAUDE.md` its rule set must not be shaped around this
+  portfolio. Worth raising in `reusable/TODO.md` as a rules gap.
 
 
 ### Found by the new tests, not by any probe
@@ -245,12 +250,23 @@ never be committed" — but it only covered `r2-backup/`, never `db/backups/`.
 ### Still open — decided, not forgotten
 
 - [ ] **low** `VG405` missing security headers — `next.config.ts`. **Left open
-      on the real half.** The probe is wrong about `X-Frame-Options`: it *is*
-      set (`DENY`), as are `X-Content-Type-Options`, `Referrer-Policy` and
-      `Permissions-Policy`. The rule scans forward from `return [` and this
-      config hoists its array into a `securityHeaders` const *above* the
-      function, so any config that factors its headers out reads as having none
-      — a cleartoship bug, reported upstream in the reply.
+      on the real half.** `X-Frame-Options` *is* set (`DENY`), as are
+      `X-Content-Type-Options`, `Referrer-Policy` and `Permissions-Policy`;
+      confirmed live after this deployed — `curl -sSI https://getyoursitelive.com/`
+      returns `x-frame-options: DENY`.
+      The rule bug was **reproduced by the cleartoship session on 2026-12-25**,
+      which also corrected my first description of it. Their measurement, not
+      mine: the vendored pattern's lookahead reads forward only from `return [`,
+      so headers declared above it — or imported, mapped, or spread — are
+      invisible; it fires only when *none* of X-Frame-Options, HSTS or CSP
+      appears after that point; and its text is a **fixed list of all three**,
+      not a per-header verdict. That narrows my claim: on *this* file, with CSP
+      and HSTS genuinely absent, VG405 would have fired anyway and with exactly
+      the same words. The defect is that the fixed sentence names
+      X-Frame-Options as missing when it is set — and, more seriously for other
+      users, that a config hoisting all three above `return [` is reported as
+      having none of them. Filed through the reply, which that session says is
+      cleartoship's only inbound queue; nothing of theirs was edited from here.
       Done this pass: `Strict-Transport-Security: max-age=31536000`, without
       `includeSubDomains` and without `preload`, because both are effectively
       irreversible for the cache lifetime and whether every
