@@ -1,0 +1,130 @@
+{
+  "app": "getyoursitelive",
+  "generated": "2026-12-25",
+  "open_findings": 22,
+  "judged_by": "claude-opus-5",
+  "how_to_fill_this_in": "Put your own model in `judged_by` (e.g. `claude-opus-5`) -- it is recorded beside each verdict, and it is the one thing about this judgement that the auditor cannot find out any other way. Leave it empty rather than guessing. Fill in `state` and `note` on each row, then tell the auditor's session the file is ready (or run `./bugdetect reply getyoursitelive` from /Users/Shared/bugdetector if you have a shell there). ONE ROW PER CLASS, applying to every fid listed in it. `state`: `false-positive` if the probe is wrong, `waived` if it is real and you are accepting it, `open` to leave it standing. `note` is REQUIRED for the first two and is the only part nobody can reconstruct later -- say why, not that you looked. If only some of a class is real, copy the row and move those fids into the copy; the fids are what is read, not the class name. Leave `state` empty for anything you have not judged -- that is reported as undecided, which is honest, and is better than a label you do not mean. DO NOT write `fixed`: that word means a later probe run stopped seeing it, and this app once recorded two live critical secrets as `fixed` because they had merely been gitignored. If you have actually fixed something, write `fixed` anyway and it comes back as a re-check request -- nothing is recorded and the next run measures it. Also add the entry to this repo's own `TODO.md` (Rule 25 -- the auditor holds the index, your TODO.md is the home of the findings), and commit this file IF YOUR REPO TRACKS IT: it is the written record of who judged what and why. If this repo gitignores the form, that wins -- do NOT un-ignore it to satisfy this sentence. Put the reasoning in the TODO.md entry and the commit message instead and say so when you reply; the record then exists, just not in this file. If there is NO REPOSITORY AT ALL -- `snapdoc`'s shipped extension is in none, and its only git tree holds a different part of the folder -- that is a third case, not the gitignored one: say so, put the reasoning in `TODO.md`, and expect a `code-outside-the-repo` finding about exactly that.A FINDING THAT APPEARED AFTER THIS FILE WAS WRITTEN MAY GET A ROW: add one with the fid copied exactly from `bugdetect brief`. An added row whose fid is genuinely open records normally -- measured 2026-11-21, after this text said the opposite on two sessions' belief that nobody had run. A fid the ledger does not know comes back as `unknown` and is skipped, and every other row still records. The fixed fid set is what lets a DELETED row be reported as `MISSING`; it is not a ban on adding one. If the thing is already fixed, no row is needed: the next `run` settles that, because it is what `fixed` means here.",
+  "decisions": [
+    {
+      "class": "eslint(no-unused-vars)",
+      "findings": 10,
+      "worst_severity": "low",
+      "state": "fixed",
+      "note": "All ten real, verified by reading at 1d69336, and both traps in the brief were live. Deleted the dead bindings; KEPT prospect-actions.tsx:16's `export { RemoveLockButton }` (leads/[slug]/page.tsx:7 imports that re-export and renders it) and KEPT defaultHoursScheduleWeekdayOnly in barber.ts/plumber.ts (the suffixed name is the one called). dayMap was dead because a second inline literal did the same job, so the two were collapsed into one module-level SCHEMA_DAY_NAMES rather than just deleting one. duplicates-view.tsx:63 kept its signature symmetry with confirmTransferAndDelete via `_` prefixes. REPORT FOR THE AUDITOR, a claim about this repo not about bugdetect: two of these fixes manufactured NEW eslint findings -- HANDOFF warning 3's shape arriving from TypeScript rather than from shared-scope scripts. (a) Removing curZip made config.filterZip an unnecessary useMemo dependency. (b) The `_` prefixes tripped @typescript-eslint/no-unused-vars, because eslint-config-next's ignore pattern accepts a bare `_` only and NOT a `_` prefix -- which corrects the assumption in the already-recorded 2026-11-12 account-actions.tsx:143 dismissal. Both fixed in the same pass; eslint.config.mjs now sets argsIgnorePattern '^_' so the project's linter honours the convention oxlint's own message prescribes. Verified after: tsc --noEmit exit 0, 32/32 tests pass, eslint errors unchanged at 34 (all pre-existing).",
+      "fids": [
+        "getyoursitelive/oxlint/eslint(no-unused-vars):scripts/fix-hero-image.mjs",
+        "getyoursitelive/oxlint/eslint(no-unused-vars):scripts/seed-prospects.mjs",
+        "getyoursitelive/oxlint/eslint(no-unused-vars):src/app/[slug]/page.tsx",
+        "getyoursitelive/oxlint/eslint(no-unused-vars):src/app/admin/filter-bar.tsx",
+        "getyoursitelive/oxlint/eslint(no-unused-vars):src/app/admin/leads/[slug]/prospect-actions.tsx",
+        "getyoursitelive/oxlint/eslint(no-unused-vars):src/app/api/admin/migrate/route.ts",
+        "getyoursitelive/oxlint/eslint(no-unused-vars):src/app/developer/duplicates/duplicates-view.tsx",
+        "getyoursitelive/oxlint/eslint(no-unused-vars):src/lib/site-renderer.ts",
+        "getyoursitelive/oxlint/eslint(no-unused-vars):src/lib/templates/barber.ts",
+        "getyoursitelive/oxlint/eslint(no-unused-vars):src/lib/templates/plumber.ts"
+      ]
+    },
+    {
+      "class": "VG012",
+      "findings": 2,
+      "worst_severity": "high",
+      "state": "fixed",
+      "note": "Real, cross-principal, and the worst finding in the report -- confirmed exactly as the 2026-12-02 note described. JSON.stringify escapes neither `<` nor `/`, so a literal </script> in any reachable field closed the tag and the remainder parsed as HTML. Reachable fields are owner-editable through both admin editors AND seeded from the Google Places API for prospect rows, so the injected value need not come from a logged-in user, and it runs against every visitor to that public page. Fixed by src/lib/serialize-script.ts, applied to BOTH sinks: the JSON-LD at :191 and the `window.__BUSINESS=` assignment at :211. Escapes to \\u003c / \\u003e (a valid JSON string escape that JSON.parse and the JS parser both restore), NOT to &lt;, which would survive JSON.parse as literal text and corrupt the data -- the remedy the 2026-12-02 note already got right. Also escapes U+2028/U+2029, which are legal raw in JSON but are line terminators to a JS parser and would break the assignment; the brief did not mention that half. The three biome-ignore comments asserting 'not user input' / 'serialized business data' were the mistaken premise and now state the real reason. Checked for siblings: these were the only two JSON-into-script sinks in the tree, and the delivered client template writes content.json and fetches it rather than inlining, so the generated sites never had this. Line 205 (siteHTML) stays false-positive as previously decided. Verified by 5 regression tests in tests/serialize-script.test.ts, including that `new Function` parses the output in expression position and that JSON.parse round-trips it losslessly.",
+      "fids": [
+        "getyoursitelive/scanner/VG012:src/app/[slug]/page.tsx:191:628705",
+        "getyoursitelive/scanner/VG012:src/app/[slug]/page.tsx:211:628705"
+      ]
+    },
+    {
+      "class": "unused-dependency",
+      "findings": 2,
+      "worst_severity": "medium",
+      "state": "fixed",
+      "note": "Both real and both removed from package.json. Re-confirmed with git grep over the tracked tree: clsx and react-day-picker/DayPicker each had exactly one hit, their own declaration line. No cn() helper, no shadcn Calendar, no peer taking either. Keeping the correction already on the record so it is not lost: the probe's stated consequence is half wrong -- an unimported package is not bundled by Next/OpenNext, so there is no 'shipped weight' in the Worker. The real cost is install-and-build surface (deploy.yml runs npm ci in the job carrying CLOUDFLARE_API_TOKEN) plus two phantom direct deps. Still distinct from the tsx row ruled false-positive: tsx is used as a CLI and so invisible to depcheck, and it is now also the test runner.",
+      "fids": [
+        "getyoursitelive/deadweight/unused-dependency:.:clsx",
+        "getyoursitelive/deadweight/unused-dependency:.:react-day-picker"
+      ]
+    },
+    {
+      "class": "VG1047",
+      "findings": 1,
+      "worst_severity": "high",
+      "state": "fixed",
+      "note": "Real, and measured fresh today rather than inherited -- the 2026-12-02 note could not re-query the registry and said so. npm audit --package-lock-only at 1d69336: next@16.2.4 carried 38 advisories, including THREE criticals (GHSA-2xp9-vwfh-vxw4 and GHSA-2464-fhr4-w9xw, unauthenticated RCE in the image optimizer via AVIF and SVG; GHSA-673q-mjm6-r5xr, RCE in `use cache` returning typed arrays) and six middleware/proxy bypasses. The bypasses are the load-bearing ones here: src/middleware.ts read today is still the ONLY authentication gate on /admin/* and /{slug}/admin/* (isValidToken at :18-27 is the whole check) and it still exempts /api/* at :56. Today's advisory floor is 16.4.5, not the 16.4.6 recorded on 2026-11-26; npm's own fix target is 16.5.3. Bumped next 16.2.4 -> 16.5.3, react/react-dom 19.2.4 -> 19.3.1 (hygiene, NOT on the strength of VG926, which stays false-positive), eslint-config-next to match, and @opennextjs/cloudflare ^1.19.4 -> ^1.21.2, which clears GHSA-2vc4-c4r6-p6v6 -- cache interception bypassing middleware protection for encoded paths, the same attack surface and not in the brief. After: `next` reports ZERO advisories; repo total 44 -> 30, critical 3 -> 1. LIMIT OF VERIFICATION, stated rather than implied: tsc --noEmit exits 0 and 32/32 tests pass, but `npx next build` could NOT be completed in this sandbox -- all 7 Turbopack errors are next/font/google failing to reach fonts.googleapis.com, because Turbopack's own fetcher does not use the sandbox proxy (curl to the same host returns 200). That is environmental and predates this change: src/app/layout.tsx was not touched, and everything else in the tree compiled. So the bump is NOT a verified build. TODO.md says to run `npx @opennextjs/cloudflare build` locally before deploying, and per this project's CLAUDE.md to confirm the live Worker version actually changed afterwards -- a green push is not a deploy here and has silently failed twice.",
+      "fids": [
+        "getyoursitelive/scanner/VG1047:package.json:19:7b404d"
+      ]
+    },
+    {
+      "class": "VG142",
+      "findings": 1,
+      "worst_severity": "medium",
+      "state": "fixed",
+      "note": "Real exactly as stated, and worse than 'medium' reads. Both unpkg tags (the leaflet.js at :904 and the matching bare leaflet.css at :903) now carry integrity + crossorigin. The hashes were COMPUTED from the bytes unpkg serves today, not copied from memory: sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo= for leaflet.js and sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY= for leaflet.css. crossorigin='anonymous' is included because without it the browser will not enforce integrity on a cross-origin fetch. Confirmed the delivery path the note describes: :1283 is window.open('', '_blank') and :1285 win.document.write(html), and an about:blank document opened that way inherits the opener's origin -- so a tampered unpkg response executes same-origin with the admin session regardless of the HttpOnly cookie. Not waived: the version was already pinned at 1.9.4, so there was no deliberate pattern here, just a missing attribute.",
+      "fids": [
+        "getyoursitelive/scanner/VG142:src/app/admin/leads/print-utils.ts:904:c08a47"
+      ]
+    },
+    {
+      "class": "VG405",
+      "findings": 1,
+      "worst_severity": "low",
+      "state": "open",
+      "note": "Half the probe's claim is false and half is real; one fid cannot be split, so it stays open on the real half. FALSE, and this is a claim about cleartoship that your side can run and I can only read: X-Frame-Options IS set, next.config.ts:14, value DENY, alongside X-Content-Type-Options, Referrer-Policy and Permissions-Policy, all applied to source '/(.*)'. The rule's negative lookahead scans forward from the `return [` inside headers(), and this config hoists the array into a `securityHeaders` const ABOVE the function -- so ANY config that factors its headers out reads to the rule as having none. Re-confirmed unchanged today. Worth fixing upstream: it will misreport every app that does this. REAL: CSP and HSTS were both genuinely absent. FIXED THIS PASS: Strict-Transport-Security max-age=31536000, deliberately without includeSubDomains and without preload -- both are effectively irreversible for the cache lifetime and whether every *.getyoursitelive.com host serves HTTPS was not verifiable from this session. STILL MISSING and why it is open rather than fixed: a Content-Security-Policy here is not a one-line add. It must allow the two inline <script> bodies in [slug]/page.tsx and unpkg.com for the leads-map popup (which inherits the admin page's CSP through about:blank), and it applies to 90+ live client preview sites with no way to check a browser from this environment -- a wrong policy breaks real customers' sites silently. It wants a Content-Security-Policy-Report-Only rollout first. Recorded in TODO.md with the specific constraints rather than guessed at. Note also that HSTS may already be set at the Cloudflare zone level, which is invisible from here.",
+      "fids": [
+        "getyoursitelive/scanner/VG405:next.config.ts:24:c9e2a1"
+      ]
+    },
+    {
+      "class": "claude-md-does-not-point-at-todo",
+      "findings": 1,
+      "worst_severity": "low",
+      "state": "fixed",
+      "note": "Real, and the drift the probe's text predicts was live. Confirmed: grep -n 'TODO\\.md' CLAUDE.md AGENTS.md returned nothing while TODO.md exists and is tracked. CLAUDE.md does carry a '# \ud83d\udccb TODO \u2014 Future Phases' heading, but that is the second list the probe warns about, and the two had genuinely diverged: TODO.md's top sections are this audit trail and the findings index, while CLAUDE.md's TODO is an older phase backlog -- so a session reading only CLAUDE.md saw the wrong list and never learned the other existed. CLAUDE.md now opens with an 'Open work lives in TODO.md' section that names the path, says it is the home of the findings per Rule 25, and says explicitly that the phase backlog below is not the same list and TODO.md wins. (The 2026-12-02 note could not fix this: that pass was forbidden from writing files. This one was not.)",
+      "fids": [
+        "getyoursitelive/docs/claude-md-does-not-point-at-todo"
+      ]
+    },
+    {
+      "class": "dirty-worktree",
+      "findings": 1,
+      "worst_severity": "low",
+      "state": "fixed",
+      "note": "Real at the moment of judging (` M TODO.md`) and now committed. The 2026-11-26 note's guidance held: committing to this already-initialised repo is an ordinary object write and was NOT refused by the sandbox -- no git write in this pass needed the sandbox disabled, which is one more data point for HANDOFF warning 10's unstable picture. The audit record is committed separately from the code fixes, so the stale-brief check sees only AUDIT-REPLY.json / AUDIT-BRIEF.md / TODO.md in that commit. Note the code commits DO move HEAD past 1d69336, so audit-brief-describes-an-older-commit is expected on the next run and is correct: this app's code did move after the brief was written.",
+      "fids": [
+        "getyoursitelive/gitstate/dirty-worktree"
+      ]
+    },
+    {
+      "class": "ships-with-no-tests",
+      "findings": 1,
+      "worst_severity": "high",
+      "state": "fixed",
+      "note": "Real on both halves, confirmed again today, and now actually fixed rather than deferred: this app has a test suite and a CI gate for the first time. tests/ holds 32 passing tests over the pure logic the 2026-12-02 note itself nominated -- hours.ts (open/closed, inclusive open vs exclusive close, midnight-spanning spans, next-open-day walk, day-range collapsing, 12 AM/12 PM formatting), business-validation.ts, templates/registry.ts category lookup, and the new serialize-script.ts. Run by Node's BUILT-IN test runner through the tsx already in the manifest, so NO new dependency was added. deploy.yml now runs `npm run typecheck` and `npm test` BEFORE the build, so a failure stops the deploy -- the ordering the note asked for. `npm run lint` was deliberately left OUT of the gate: eslint reports 34 pre-existing errors (mostly react-hooks/set-state-in-effect and react-hooks/static-components), so adding it would make the gate red on the first push that changed nothing, which is HANDOFF warning 7's shape and gets a gate ignored. That is tracked in TODO.md as its own item, with the error count. WORTH PASSING ON: the very first test written against business-validation found a live bug no probe here can see -- /admin/business/new could NEVER succeed. The form collected name/slug/category/theme, buildBlankBusiness leaves address and phone empty, and createBusinessAction validates before saving, so every 'Create business' returned 'Address is required.' Fixed by collecting those two fields, and the contract is now pinned from both sides. That is the concrete answer to your own closing note that nothing in a brief is evidence anyone looked at the running app.",
+      "fids": [
+        "getyoursitelive/gate/ships-with-no-tests"
+      ]
+    },
+    {
+      "class": "undeclared-dependency",
+      "findings": 1,
+      "worst_severity": "high",
+      "state": "fixed",
+      "note": "True as stated, and fixed by DELETION rather than declaration, as the 2026-12-02 note argued. Re-verified first: scripts/seed-blob.mjs:13 was the only @vercel reference in the tracked tree outside the lockfile; its own header says it uploads data/ to Vercel Blob using BLOB_READ_WRITE_TOKEN; the storage layer it belonged to is gone (no storage.ts / storage-local.ts / storage-r2.ts, businesses in D1, uploads in R2); and git grep seed-blob hit only the script's own usage comments -- no package script, no workflow, no doc. Declaring @vercel/blob would have satisfied the probe by re-introducing a Vercel dependency into a Cloudflare app, which is the wrong resolution. Script removed; no @vercel reference remains anywhere. The 94 tracked data/businesses/*.json files it read are still there -- a separate pre-D1-leftover call, not this finding, and not touched.",
+      "fids": [
+        "getyoursitelive/deadweight/undeclared-dependency:.:@vercel/blob"
+      ]
+    },
+    {
+      "class": "unpushed-commits",
+      "findings": 1,
+      "worst_severity": "medium",
+      "state": "open",
+      "note": "Real and unchanged, and left open on purpose because the decision is the owner's, not this session's. Confirmed `## main...origin/main [ahead 2]` at the start of this pass, the same two commits as 2026-12-02 (e100d3f WIP, 1d69336 oxlint fixes), so nothing was pushed in the interval; it is now ahead by more. NOT PUSHED, and the reason is specific rather than general caution: a push to main IS the production deploy trigger (deploy.yml `on: push: branches: [main]`), and this pass bumps next across three minor versions on a build that could NOT be completed in this sandbox (next/font/google cannot reach fonts.googleapis.com through Turbopack's fetcher). Pushing would ship that unverified to getyoursitelive.com and to the whole prospect-site surface. The zero-cost resolution the 2026-12-02 note proposed -- a branch push, off this disk with nothing deployed -- is still right, but it is an outward-facing action on a public repo, so it was left for Murtaza with the command written out in TODO.md. Also keeping the probe's own caveat on the record: this is the TRACKING ref, not the remote; `git ls-remote --heads origin main` is what settles whether another machine already holds these commits, and it was not run.",
+      "fids": [
+        "getyoursitelive/gitstate/unpushed-commits"
+      ]
+    }
+  ]
+}
