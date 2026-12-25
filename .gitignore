@@ -45,6 +45,13 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# D1 SQL dumps. These contain the live users (with password_hash),
+# password_resets, invitations, audit_log, prospects and prospect_visits (with
+# visitor IPs) tables. THIS REPO IS PUBLIC — these must never be committed.
+# One was committed in e100d3f on 2026-11-09 and removed from history before it
+# was ever pushed; nothing was exposed.
+db/backups/
+
 # sqlite database (local/dev; committed seed scripts recreate it)
 /db/db.sqlite
 /db/db.sqlite-journal
