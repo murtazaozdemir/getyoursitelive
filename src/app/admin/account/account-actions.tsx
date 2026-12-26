@@ -58,7 +58,7 @@ export function ProfileForm({ user }: {
   const [success, setSuccess] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  async function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setSuccess(false);
@@ -146,7 +146,7 @@ export function ChangeEmailForm({ currentEmail: _ }: { currentEmail: string }) {
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  async function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
 
@@ -212,7 +212,7 @@ export function ChangePasswordForm() {
   const [success, setSuccess] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  async function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setSuccess(false);

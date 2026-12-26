@@ -78,7 +78,7 @@ export function BusinessEditor({
     setMessage(null);
   }
 
-  async function handleSave() {
+  function handleSave() {
     setMessage(null);
     startTransition(async () => {
       const res = await saveBusinessAction(originalSlug, business);
@@ -96,7 +96,7 @@ export function BusinessEditor({
     });
   }
 
-  async function handleDelete() {
+  function handleDelete() {
     const confirmed = window.confirm(
       `Delete "${business.businessInfo.name}" permanently? This cannot be undone.`,
     );

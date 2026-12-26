@@ -26,6 +26,7 @@ export function ContactSection({
   onSubmit,
   watch,
   submitted,
+  submitError,
 }: {
   register: UseFormRegister<HomeFormValues>;
   handleSubmit: UseFormHandleSubmit<HomeFormValues>;
@@ -33,6 +34,7 @@ export function ContactSection({
   onSubmit: (data: HomeFormValues) => Promise<void>;
   watch: UseFormWatch<HomeFormValues>;
   submitted?: boolean;
+  submitError?: string | null;
 }) {
   const { businessInfo, contact, services } = useBusiness();
   const edit = useEditMode();
@@ -182,6 +184,7 @@ export function ContactSection({
               <input type="date" {...register("date")} className="input" />
               {errors.date && <FormError message={errors.date.message ?? "Select a valid date."} />}
               <textarea {...register("message")} placeholder="Describe the issue" className="input h-24" />
+              {submitError && <FormError message={submitError} />}
               <button className="btn-primary mt-2">{contact.bookButtonLabel}</button>
             </form>
           )}

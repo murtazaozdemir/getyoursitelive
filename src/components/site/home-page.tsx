@@ -39,6 +39,7 @@ export function HomePage() {
   const [showTop, setShowTop] = useState(false);
   const [loading, setLoading] = useState(true);
   const [submitted, setSubmitted] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const [counters, setCounters] = useState<number[]>(() => stats.map(() => 0));
 
   const {
@@ -98,23 +99,40 @@ export function HomePage() {
     const service =
       data.service === "Other" && data.serviceOther ? data.serviceOther : data.service;
 
-    const res = await fetch("/api/booking", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        slug,
-        name: data.name,
-        email: data.email,
-        phone: data.phone,
-        service,
-        date: data.date,
-        message: data.message ?? "",
-      }),
-    });
+    setSubmitError(null);
+
+    // react-hook-form's handleSubmit re-throws whatever this rejects with, so
+    // an unguarded fetch here left a customer's booking vanishing in silence
+    // on any network hiccup. Both failure paths now say something.
+    let res: Response;
+    try {
+      res = await fetch("/api/booking", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          slug,
+          name: data.name,
+          email: data.email,
+          phone: data.phone,
+          service,
+          date: data.date,
+          message: data.message ?? "",
+        }),
+      });
+    } catch {
+      setSubmitError(
+        "Could not send your request \u2014 check your connection and try again, or call us.",
+      );
+      return;
+    }
 
     if (res.ok) {
       reset();
       setSubmitted(true);
+    } else {
+      setSubmitError(
+        "Something went wrong sending your request. Please try again, or call us.",
+      );
     }
   };
 
@@ -166,6 +184,7 @@ export function HomePage() {
         onSubmit={onSubmit}
         watch={watch}
         submitted={submitted}
+        submitError={submitError}
       />
       <FooterSection />
       <BackToTopButton show={showTop} />

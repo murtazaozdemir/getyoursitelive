@@ -14,8 +14,20 @@ export function StatesView({ states: initialStates }: { states: StateVisibility[
     setStates((prev) =>
       prev.map((s) => (s.state === abbr ? { ...s, visible } : s))
     );
-    startTransition(() => {
-      toggleStateAction(abbr, visible);
+    // Awaited inside the transition for two reasons: `isPending` (which
+    // disables the checkboxes) now covers the save instead of ending
+    // immediately, and a rejection -- the action throws on UNAUTHORIZED and on
+    // a D1 failure -- no longer escapes unhandled, leaving the optimistic flip
+    // above standing as if it had been saved.
+    startTransition(async () => {
+      try {
+        await toggleStateAction(abbr, visible);
+      } catch {
+        setStates((prev) =>
+          prev.map((s) => (s.state === abbr ? { ...s, visible: !visible } : s))
+        );
+        alert("Could not save that change \u2014 check your connection and try again.");
+      }
     });
   }
 

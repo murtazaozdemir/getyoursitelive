@@ -70,7 +70,15 @@ export function AdminHeader({ user, isDeveloper }: { user: SessionUser; isDevelo
   useEffect(() => { setAccountOpen(false); }, [pathname]);
 
   async function handleLogout() {
-    await fetch("/api/auth/logout", { method: "POST" });
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } catch {
+      // The cookie is cleared server-side, so a failed request means the
+      // session is still live. Say so rather than rejecting unhandled and
+      // sending the admin to a login page that bounces straight back.
+      alert("Sign out failed \u2014 check your connection and try again.");
+      return;
+    }
     router.push("/admin/login");
     router.refresh();
   }

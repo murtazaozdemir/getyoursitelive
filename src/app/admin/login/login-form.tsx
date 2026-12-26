@@ -22,11 +22,20 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
     setError(null);
     setIsFetching(true);
 
-    const res = await fetch("/api/auth/login", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email, password, rememberMe }),
-    });
+    let res: Response;
+    try {
+      res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password, rememberMe }),
+      });
+    } catch {
+      // A network failure here used to reject out of the handler unhandled,
+      // leaving the button spinning forever with nothing on screen.
+      setError("Could not reach the server. Check your connection and try again.");
+      setIsFetching(false);
+      return;
+    }
 
     if (!res.ok) {
       const data = await res.json().catch(() => ({})) as { error?: string };

@@ -62,7 +62,7 @@ export function DuplicatesView({ groups: initialGroups }: { groups: DupeGroup[] 
 
   // Signature mirrors confirmTransferAndDelete below; this one only opens the
   // confirmation, so the other two arguments are deliberately unread here.
-  async function handleTransferAndDelete(dupeSlug: string, _keepSlug: string, _status: string) {
+  function handleTransferAndDelete(dupeSlug: string, _keepSlug: string, _status: string) {
     setPendingTransfer((prev) => new Set(prev).add(dupeSlug));
   }
 

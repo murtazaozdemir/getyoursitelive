@@ -12,7 +12,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
   const [success, setSuccess] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  async function handleSubmit(e: React.FormEvent) {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
 

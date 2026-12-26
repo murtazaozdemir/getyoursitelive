@@ -72,15 +72,30 @@ export function TaskDetailClient({
   const remainingCount = items.filter((i) => i.status === "pending").length;
   const [taskStatus, setTaskStatus] = useState(task.status);
   const [wasReopened, setWasReopened] = useState(false);
+  const [saveFailed, setSaveFailed] = useState(false);
   // Auto-complete when all items are reached, unless explicitly reopened
   const effectiveStatus = (totalCount > 0 && remainingCount === 0 && !wasReopened) ? "completed" : taskStatus;
+
+  // Every write below is optimistic: the list updates first and the server
+  // action follows. Awaiting it inside the transition keeps `isPending` (which
+  // disables the toolbar) over the real work, and turns a rejection into the
+  // banner at the top of the page instead of an unhandled rejection that
+  // leaves the row looking saved. `router.refresh()` only runs on success.
+  function save(run: () => Promise<unknown>) {
+    startTransition(async () => {
+      try {
+        await run();
+      } catch (err) {
+        console.error("[task-detail] save failed", err);
+        setSaveFailed(true);
+      }
+    });
+  }
 
   function handleRename() {
     if (!taskName.trim()) return;
     setEditingName(false);
-    startTransition(() => {
-      renameTaskAction(task.id, taskName);
-    });
+    save(() => renameTaskAction(task.id, taskName));
   }
 
   function handleToggleItem(itemId: string, currentStatus: string) {
@@ -90,9 +105,9 @@ export function TaskDetailClient({
     setItems((prev) =>
       prev.map((i) => (i.id === itemId ? { ...i, status: newStatus as "pending" | "dropped_off" } : i))
     );
-    startTransition(() => {
-      toggleItemDroppedOffAction(itemId, newStatus === "dropped_off", item?.prospectContactMethod || undefined);
-    });
+    save(() =>
+      toggleItemDroppedOffAction(itemId, newStatus === "dropped_off", item?.prospectContactMethod || undefined)
+    );
   }
 
   function handleSelectAll() {
@@ -102,14 +117,14 @@ export function TaskDetailClient({
       setWasReopened(false);
       setItems((prev) => prev.map((i) => ({ ...i, status: "pending" as const })));
       items.forEach((i) => {
-        startTransition(() => { toggleItemDroppedOffAction(i.id, false); });
+        save(() => toggleItemDroppedOffAction(i.id, false));
       });
     } else {
       // Check all
       const pending = items.filter((i) => i.status === "pending");
       setItems((prev) => prev.map((i) => ({ ...i, status: "dropped_off" as const })));
       pending.forEach((i) => {
-        startTransition(() => { toggleItemDroppedOffAction(i.id, true, i.prospectContactMethod || undefined); });
+        save(() => toggleItemDroppedOffAction(i.id, true, i.prospectContactMethod || undefined));
       });
     }
   }
@@ -119,10 +134,13 @@ export function TaskDetailClient({
       prev.map((i) => (i.id === itemId ? { ...i, prospectContactMethod: method } : i))
     );
     // Use fetch instead of server action to avoid Next.js re-rendering the page
-    fetch("/api/admin/contact-method", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ itemIds: [itemId], contactMethod: method }),
+    save(async () => {
+      const res = await fetch("/api/admin/contact-method", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ itemIds: [itemId], contactMethod: method }),
+      });
+      if (!res.ok) throw new Error(`contact-method ${res.status}`);
     });
   }
 
@@ -131,10 +149,13 @@ export function TaskDetailClient({
     setItems((prev) =>
       prev.map((i) => ({ ...i, prospectContactMethod: method }))
     );
-    fetch("/api/admin/contact-method", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ itemIds: items.map((i) => i.id), contactMethod: method }),
+    save(async () => {
+      const res = await fetch("/api/admin/contact-method", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ itemIds: items.map((i) => i.id), contactMethod: method }),
+      });
+      if (!res.ok) throw new Error(`contact-method ${res.status}`);
     });
   }
 
@@ -144,9 +165,7 @@ export function TaskDetailClient({
       prev.map((i) => ({ ...i, notes: bulkNotes }))
     );
     const allItemIds = items.map((i) => i.id);
-    startTransition(() => {
-      bulkUpdateNotesAction(allItemIds, bulkNotes);
-    });
+    save(() => bulkUpdateNotesAction(allItemIds, bulkNotes));
   }
 
   function handleNotesBlur(itemId: string, notes: string) {
@@ -155,23 +174,23 @@ export function TaskDetailClient({
     setItems((prev) =>
       prev.map((i) => (i.id === itemId ? { ...i, notes } : i))
     );
-    startTransition(() => {
-      saveItemNotesAction(itemId, notes);
-    });
+    save(() => saveItemNotesAction(itemId, notes));
   }
 
   function handleComplete() {
     setTaskStatus("completed");
-    startTransition(() => {
-      completeTaskAction(task.id).then(() => router.refresh());
+    save(async () => {
+      await completeTaskAction(task.id);
+      router.refresh();
     });
   }
 
   function handleReopen() {
     setTaskStatus("active");
     setWasReopened(true);
-    startTransition(() => {
-      reopenTaskAction(task.id).then(() => router.refresh());
+    save(async () => {
+      await reopenTaskAction(task.id);
+      router.refresh();
     });
   }
 
@@ -206,15 +225,17 @@ export function TaskDetailClient({
   function handleRemoveItem(itemId: string, name: string) {
     if (!confirm(`Remove "${name}" from this task?`)) return;
     setItems((prev) => prev.filter((i) => i.id !== itemId));
-    startTransition(() => {
-      removeItemAction(task.id, itemId);
-    });
+    save(() => removeItemAction(task.id, itemId));
   }
 
   function handleDelete() {
     if (!confirm("Delete this task? This cannot be undone.")) return;
+    // NOT routed through save(): deleteTaskAction ends in redirect(), and that
+    // navigation travels as a thrown NEXT_REDIRECT the framework has to see.
+    // Catching it here risks swallowing the redirect, and there is no browser
+    // in this environment to prove otherwise -- so this one stays as it was.
     startTransition(() => {
-      deleteTaskAction(task.id);
+      void deleteTaskAction(task.id);
     });
   }
 
@@ -296,6 +317,13 @@ export function TaskDetailClient({
 
   return (
     <div className="task-detail">
+      {saveFailed && (
+        <div className="admin-banner admin-banner--warn" role="status">
+          Some changes may not have been saved. Reload the page to see which
+          ones stuck.
+        </div>
+      )}
+
       {/* Header */}
       <div className="task-detail-header">
         <Link href="/admin/tasks" className="admin-btn admin-btn--ghost task-detail-back">
