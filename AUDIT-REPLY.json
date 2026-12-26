@@ -1,7 +1,7 @@
 {
   "app": "getyoursitelive",
-  "generated": "2026-12-25",
-  "open_findings": 22,
+  "generated": "2026-12-26",
+  "open_findings": 30,
   "judged_by": "claude-opus-5",
   "how_to_fill_this_in": "Put your own model in `judged_by` (e.g. `claude-opus-5`) -- it is recorded beside each verdict, and it is the one thing about this judgement that the auditor cannot find out any other way. Leave it empty rather than guessing. Fill in `state` and `note` on each row, then tell the auditor's session the file is ready (or run `./bugdetect reply getyoursitelive` from /Users/Shared/bugdetector if you have a shell there). ONE ROW PER CLASS, applying to every fid listed in it. `state`: `false-positive` if the probe is wrong, `waived` if it is real and you are accepting it, `open` to leave it standing. `note` is REQUIRED for the first two and is the only part nobody can reconstruct later -- say why, not that you looked. If only some of a class is real, copy the row and move those fids into the copy; the fids are what is read, not the class name. Leave `state` empty for anything you have not judged -- that is reported as undecided, which is honest, and is better than a label you do not mean. DO NOT write `fixed`: that word means a later probe run stopped seeing it, and this app once recorded two live critical secrets as `fixed` because they had merely been gitignored. If you have actually fixed something, write `fixed` anyway and it comes back as a re-check request -- nothing is recorded and the next run measures it. Also add the entry to this repo's own `TODO.md` (Rule 25 -- the auditor holds the index, your TODO.md is the home of the findings), and commit this file IF YOUR REPO TRACKS IT: it is the written record of who judged what and why. If this repo gitignores the form, that wins -- do NOT un-ignore it to satisfy this sentence. Put the reasoning in the TODO.md entry and the commit message instead and say so when you reply; the record then exists, just not in this file. If there is NO REPOSITORY AT ALL -- `snapdoc`'s shipped extension is in none, and its only git tree holds a different part of the folder -- that is a third case, not the gitignored one: say so, put the reasoning in `TODO.md`, and expect a `code-outside-the-repo` finding about exactly that.A FINDING THAT APPEARED AFTER THIS FILE WAS WRITTEN MAY GET A ROW: add one with the fid copied exactly from `bugdetect brief`. An added row whose fid is genuinely open records normally -- measured 2026-11-21, after this text said the opposite on two sessions' belief that nobody had run. A fid the ledger does not know comes back as `unknown` and is skipped, and every other row still records. The fixed fid set is what lets a DELETED row be reported as `MISSING`; it is not a ban on adding one. If the thing is already fixed, no row is needed: the next `run` settles that, because it is what `fixed` means here.",
   "decisions": [
@@ -26,13 +26,12 @@
     },
     {
       "class": "VG012",
-      "findings": 2,
+      "findings": 1,
       "worst_severity": "high",
       "state": "fixed",
-      "note": "Real, cross-principal, and the worst finding in the report -- confirmed exactly as the 2026-12-02 note described. JSON.stringify escapes neither `<` nor `/`, so a literal </script> in any reachable field closed the tag and the remainder parsed as HTML. Reachable fields are owner-editable through both admin editors AND seeded from the Google Places API for prospect rows, so the injected value need not come from a logged-in user, and it runs against every visitor to that public page. Fixed by src/lib/serialize-script.ts, applied to BOTH sinks: the JSON-LD at :191 and the `window.__BUSINESS=` assignment at :211. Escapes to \\u003c / \\u003e (a valid JSON string escape that JSON.parse and the JS parser both restore), NOT to &lt;, which would survive JSON.parse as literal text and corrupt the data -- the remedy the 2026-12-02 note already got right. Also escapes U+2028/U+2029, which are legal raw in JSON but are line terminators to a JS parser and would break the assignment; the brief did not mention that half. The three biome-ignore comments asserting 'not user input' / 'serialized business data' were the mistaken premise and now state the real reason. Checked for siblings: these were the only two JSON-into-script sinks in the tree, and the delivered client template writes content.json and fetches it rather than inlining, so the generated sites never had this. Line 205 (siteHTML) stays false-positive as previously decided. Verified by 5 regression tests in tests/serialize-script.test.ts, including that `new Function` parses the output in expression position and that JSON.parse round-trips it losslessly.",
+      "note": "Real, cross-principal, and the worst finding in the report -- confirmed exactly as the 2026-12-02 note described. JSON.stringify escapes neither `<` nor `/`, so a literal </script> in any reachable field closed the tag and the remainder parsed as HTML. Reachable fields are owner-editable through both admin editors AND seeded from the Google Places API for prospect rows, so the injected value need not come from a logged-in user, and it runs against every visitor to that public page. Fixed by src/lib/serialize-script.ts, applied to BOTH sinks: the JSON-LD at :191 and the `window.__BUSINESS=` assignment at :211. Escapes to \\u003c / \\u003e (a valid JSON string escape that JSON.parse and the JS parser both restore), NOT to &lt;, which would survive JSON.parse as literal text and corrupt the data -- the remedy the 2026-12-02 note already got right. Also escapes U+2028/U+2029, which are legal raw in JSON but are line terminators to a JS parser and would break the assignment; the brief did not mention that half. The three biome-ignore comments asserting 'not user input' / 'serialized business data' were the mistaken premise and now state the real reason. Checked for siblings: these were the only two JSON-into-script sinks in the tree, and the delivered client template writes content.json and fetches it rather than inlining, so the generated sites never had this. Line 205 (siteHTML) stays false-positive as previously decided. Verified by 5 regression tests in tests/serialize-script.test.ts, including that `new Function` parses the output in expression position and that JSON.parse round-trips it losslessly. [2026-12-26: the :211 fid has been moved to the false-positive row below -- `fixed` records nothing, so that fid was still open in the ledger; the fix itself is unchanged and verified.]",
       "fids": [
-        "getyoursitelive/scanner/VG012:src/app/[slug]/page.tsx:191:628705",
-        "getyoursitelive/scanner/VG012:src/app/[slug]/page.tsx:211:628705"
+        "getyoursitelive/scanner/VG012:src/app/[slug]/page.tsx:191:628705"
       ]
     },
     {
@@ -81,7 +80,7 @@
       "findings": 1,
       "worst_severity": "low",
       "state": "fixed",
-      "note": "Real, and the drift the probe's text predicts was live. Confirmed: grep -n 'TODO\\.md' CLAUDE.md AGENTS.md returned nothing while TODO.md exists and is tracked. CLAUDE.md does carry a '# \ud83d\udccb TODO \u2014 Future Phases' heading, but that is the second list the probe warns about, and the two had genuinely diverged: TODO.md's top sections are this audit trail and the findings index, while CLAUDE.md's TODO is an older phase backlog -- so a session reading only CLAUDE.md saw the wrong list and never learned the other existed. CLAUDE.md now opens with an 'Open work lives in TODO.md' section that names the path, says it is the home of the findings per Rule 25, and says explicitly that the phase backlog below is not the same list and TODO.md wins. (The 2026-12-02 note could not fix this: that pass was forbidden from writing files. This one was not.)",
+      "note": "Real, and the drift the probe's text predicts was live. Confirmed: grep -n 'TODO\\.md' CLAUDE.md AGENTS.md returned nothing while TODO.md exists and is tracked. CLAUDE.md does carry a '# 📋 TODO — Future Phases' heading, but that is the second list the probe warns about, and the two had genuinely diverged: TODO.md's top sections are this audit trail and the findings index, while CLAUDE.md's TODO is an older phase backlog -- so a session reading only CLAUDE.md saw the wrong list and never learned the other existed. CLAUDE.md now opens with an 'Open work lives in TODO.md' section that names the path, says it is the home of the findings per Rule 25, and says explicitly that the phase backlog below is not the same list and TODO.md wins. (The 2026-12-02 note could not fix this: that pass was forbidden from writing files. This one was not.)",
       "fids": [
         "getyoursitelive/docs/claude-md-does-not-point-at-todo"
       ]
@@ -125,6 +124,108 @@
       "fids": [
         "getyoursitelive/gitstate/unpushed-commits"
       ]
+    },
+    {
+      "class": "typescript(no-misused-promises)",
+      "findings": 11,
+      "worst_severity": "medium",
+      "state": "false-positive",
+      "note": "FALSE POSITIVE on the rule's own hazard, with a mechanism per file rather than a shrug. no-misused-promises exists because a rejected handler promise is not caught by React; every handler behind these 11 fids wraps all of its awaits in try/catch, so none of them can reject. Checked by reading each one, not by pattern: zip-search.tsx x7 -- handleCitySearch (fetch in try/catch, then awaits runBatchSearch whose only await, searchOneZip, is inside a per-iteration try/catch), handleSingleZipSearch (per-query try/catch), handleAdd (one try/catch over the whole body), handleAddAll (awaits only handleAdd); domains-view.tsx x3 -- generateOne (every await inside one try, catch at :97), generateAll (awaits only generateOne); migration-runner.tsx (try/catch/finally); duplicates-view.tsx:260 confirmTransferAndDelete (try/catch/finally); prospect-forms.tsx handleCopy (try/catch round navigator.clipboard); contact-form.tsx (try/catch, sets its own error state); task-detail-client.tsx:206 (an async setTimeout callback, fully guarded -- the 'function argument' variant of the same thing). FOUR OF THESE ARE ONLY IN THIS CATEGORY BECAUSE I FIXED THEM THIS PASS, and that is the part worth having: login-form.tsx awaited fetch('/api/auth/login') with no guard, so an offline submit rejected out of the handler and left isFetching true -- button disabled forever, nothing on screen; admin-header.tsx and [slug]/admin/shop-admin-header.tsx both awaited the logout POST unguarded and then navigated, and a failed logout leaves the cookie live so the redirect bounces off middleware; contact-section.tsx:147 is handleSubmit(onSubmit) where onSubmit (home-page.tsx:97) awaited fetch('/api/booking') unguarded, and react-hook-form RE-THROWS what the submit handler rejects with -- a customer's booking on the public site vanished with no success state and no error, and the !res.ok branch said nothing either. All four now catch and say so. They stay reported because the handlers are still async, which is the idiom, not the defect. Re-measured with the probe's own command (oxlint 1.99.0 + tsgolint): this app went 78 -> 57 occurrences over the pass.",
+      "fids": [
+        "getyoursitelive/oxlint_typed/typescript(no-misused-promises):src/app/[slug]/admin/shop-admin-header.tsx",
+        "getyoursitelive/oxlint_typed/typescript(no-misused-promises):src/app/admin/admin-header.tsx",
+        "getyoursitelive/oxlint_typed/typescript(no-misused-promises):src/app/admin/leads/[slug]/prospect-forms.tsx",
+        "getyoursitelive/oxlint_typed/typescript(no-misused-promises):src/app/admin/leads/search/zip-search.tsx",
+        "getyoursitelive/oxlint_typed/typescript(no-misused-promises):src/app/admin/login/login-form.tsx",
+        "getyoursitelive/oxlint_typed/typescript(no-misused-promises):src/app/admin/tasks/[id]/task-detail-client.tsx",
+        "getyoursitelive/oxlint_typed/typescript(no-misused-promises):src/app/developer/domains/domains-view.tsx",
+        "getyoursitelive/oxlint_typed/typescript(no-misused-promises):src/app/developer/duplicates/duplicates-view.tsx",
+        "getyoursitelive/oxlint_typed/typescript(no-misused-promises):src/app/developer/migrations/migration-runner.tsx",
+        "getyoursitelive/oxlint_typed/typescript(no-misused-promises):src/components/contact-form.tsx",
+        "getyoursitelive/oxlint_typed/typescript(no-misused-promises):src/components/site/sections/contact-section.tsx"
+      ]
+    },
+    {
+      "class": "typescript(no-misused-promises)",
+      "findings": 4,
+      "worst_severity": "medium",
+      "state": "fixed",
+      "note": "FIXED by deleting the keyword, not by suppressing anything. These four files' handlers were declared `async` while awaiting nothing at all -- every await sits inside a nested startTransition(async () => ...) callback, so the outer promise could never reject and the `async` carried no meaning: editor.tsx handleSave/handleDelete, account-actions.tsx x3 handleSubmit, forgot-password-form.tsx handleSubmit, reset-password-form.tsx handleSubmit. Per HANDOFF's line, that is a slip with no intent behind it rather than a pattern to waive. Dropping `async` changes the attribute's type from Promise<void> to void and nothing else; tsc --noEmit exit 0, 32/32 tests pass, and the probe's own command no longer reports these four files (78 -> 57 occurrences across the two classes). Writing `fixed` as HANDOFF step 3 prescribes: it is a re-check request, nothing is recorded, and the next run settles it.",
+      "fids": [
+        "getyoursitelive/oxlint_typed/typescript(no-misused-promises):src/app/[slug]/admin/editor.tsx",
+        "getyoursitelive/oxlint_typed/typescript(no-misused-promises):src/app/admin/account/account-actions.tsx",
+        "getyoursitelive/oxlint_typed/typescript(no-misused-promises):src/app/admin/forgot-password/forgot-password-form.tsx",
+        "getyoursitelive/oxlint_typed/typescript(no-misused-promises):src/app/admin/reset-password/reset-password-form.tsx"
+      ]
+    },
+    {
+      "class": "typescript(no-floating-promises)",
+      "findings": 7,
+      "worst_severity": "medium",
+      "state": "false-positive",
+      "note": "FALSE POSITIVE, in two different ways, both measured. (1) THE 32 IN tests/ -- four fids, every occurrence a bare `test(...)` call. Checked directly rather than reasoned: node:test's test() returns a promise that FULFILS WITH undefined even when the test body throws (`p.then(v => ..., e => ...)` takes the fulfil branch on a throwing test), and a deliberately failing file logs nothing to a process `unhandledRejection` listener while the runner still exits 1. So the floating promise cannot become an unhandled rejection; typescript-eslint ships allowForKnownSafePromises for exactly this shape. Awaiting 32 calls would be churn with no defect under it. (2) THE 5 IN APP CODE -- the callee cannot reject. lead-cards.tsx:63,72 and task-detail-client.tsx:241,256 call printEnvelopes/printEnvelopes2, whose every await is internally guarded by design (fetchMargins falls back to default margins on any error; fetchOne swallows a failed screenshot so one missing image degrades the page instead of killing the print run). duplicates-view.tsx:284 calls handleDelete -> doDelete, which is try/catch/finally and reports through setErrors. WHAT WAS REAL IN THIS CLASS AND IS FIXED, so the numbers line up: task-detail-client.tsx went 14 occurrences -> 2. Twelve were optimistic saves -- rename, toggle, select-all x2, two bulk fetches, bulk notes, notes blur, complete, reopen, remove item, delete task -- each a setItems followed by a server action nobody awaited, so a failed save left the row looking saved. Eleven now go through one local save(run) helper that awaits inside the transition and raises a single warn banner, and the two bare fetch() sites also check res.ok, which they never did. The twelfth, deleteTaskAction, is deliberately left floating behind an explicit `void`: it ends in redirect('/admin/tasks'), that navigation travels as a thrown NEXT_REDIRECT the framework has to see, and there is no browser here to establish how the client runtime settles that promise -- catching it could swallow the redirect, so it keeps its original shape with a comment saying why. It is the file's own idiom: handleAddLead already used startTransition(async () => { await ... }). states-view.tsx is fixed outright and is in the row above.",
+      "fids": [
+        "getyoursitelive/oxlint_typed/typescript(no-floating-promises):src/app/admin/leads/lead-cards.tsx",
+        "getyoursitelive/oxlint_typed/typescript(no-floating-promises):src/app/admin/tasks/[id]/task-detail-client.tsx",
+        "getyoursitelive/oxlint_typed/typescript(no-floating-promises):src/app/developer/duplicates/duplicates-view.tsx",
+        "getyoursitelive/oxlint_typed/typescript(no-floating-promises):tests/business-validation.test.ts",
+        "getyoursitelive/oxlint_typed/typescript(no-floating-promises):tests/hours.test.ts",
+        "getyoursitelive/oxlint_typed/typescript(no-floating-promises):tests/serialize-script.test.ts",
+        "getyoursitelive/oxlint_typed/typescript(no-floating-promises):tests/templates-registry.test.ts"
+      ]
+    },
+    {
+      "class": "typescript(no-floating-promises)",
+      "findings": 1,
+      "worst_severity": "medium",
+      "state": "fixed",
+      "note": "FIXED, and it was the clearest real one in either promise class. /developer/states toggled a checkbox optimistically and called toggleStateAction from a SYNCHRONOUS startTransition callback. Two consequences, both confirmed by reading the action: it throws on UNAUTHORIZED (actions.ts:12) and can reject on a D1 failure, so the rejection escaped unhandled; and because the callback was synchronous the transition ended immediately, so `disabled={isPending}` on the checkboxes never covered the save at all. Now awaited inside the transition, with the optimistic flip reverted and a message shown on failure. Also in this fid set by the same fix shape: duplicates-view.tsx's handleTransferAndDelete was an `async` function containing only setState, so its `async` was pure decoration -- removed (that file's remaining float, :284, is the guarded handleDelete and is in the false-positive row). Verified: tsc exit 0, 32/32 tests, probe command 78 -> 57.",
+      "fids": [
+        "getyoursitelive/oxlint_typed/typescript(no-floating-promises):src/app/developer/states/states-view.tsx"
+      ]
+    },
+    {
+      "class": "VG012",
+      "findings": 3,
+      "worst_severity": "high",
+      "state": "false-positive",
+      "note": "FALSE POSITIVE as the code now stands -- all three, for two different reasons. :190 and :211 are the two sinks judged REAL and fixed on 2026-12-25; the scanner is re-reporting them at their post-fix line numbers because it cannot follow a helper. Both now read dangerouslySetInnerHTML={{ __html: serializeForScript(...) }} / `window.__BUSINESS=${clientData};` where clientData is serializeForScript(...), and src/lib/serialize-script.ts escapes `<`, `>`, U+2028 and U+2029 -- so no owner-editable or Places-seeded field can close the tag. Covered by 5 tests in tests/serialize-script.test.ts, including that JSON.parse round-trips losslessly and that `new Function` parses the output in expression position. :204 is siteHTML from site-renderer.ts, already ruled false-positive on 2026-11-12; re-checked today rather than inherited -- the file has changed three times since, so I re-swept every interpolation: the only unescaped ones remain the hardcoded ICONS constants, loop indices, new Date().getFullYear() and encodeURIComponent'd map URLs. extractCity() (:58) builds an unescaped `city, ST` string but has exactly one call site, :585, which wraps it in esc(). Note the previous reply's VG012 row keeps the :191 fid (the pre-fix line number) as a `fixed` re-check; :211 has been moved into THIS row, because `fixed` records nothing and that fid is still open in the ledger.",
+      "fids": [
+        "getyoursitelive/scanner/VG012:src/app/[slug]/page.tsx:190:628705",
+        "getyoursitelive/scanner/VG012:src/app/[slug]/page.tsx:204:628705",
+        "getyoursitelive/scanner/VG012:src/app/[slug]/page.tsx:211:628705"
+      ]
+    },
+    {
+      "class": "VG014",
+      "findings": 1,
+      "worst_severity": "low",
+      "state": "waived",
+      "note": "WAIVED -- real as stated and deliberate. tests/serialize-script.test.ts:39 is `new Function(\"return (\" + serializeForScript(value) + \");\")()`, so the probe is right that it is dynamic code execution. It is also the assertion itself: the test exists to prove the serializer's output parses as JAVASCRIPT in expression position, which is precisely what the U+2028/U+2029 escaping is for and which the JSON.parse test above it cannot establish -- those two code points are legal raw inside JSON and are line terminators to a JS parser. The input is a literal object three lines up in the same file, nothing reaches it from outside, and tests/ is not in the build (no next build input, no Worker bundle). Considered and rejected: rewriting it with node:vm would move it out of this pattern's reach without changing what the code does, which is rule-shopping rather than a fix, and dropping the test would weaken the control that the VG012 fix above depends on. Noting HANDOFF's corollary that a test file is the worst place to spend a waiver -- that is why the reason here is the assertion's content and not 'it's only a test'.",
+      "fids": [
+        "getyoursitelive/scanner/VG014:tests/serialize-script.test.ts:39:1c8c75"
+      ]
+    },
+    {
+      "class": "audit-brief-stale",
+      "findings": 1,
+      "worst_severity": "info",
+      "state": "fixed",
+      "note": "Writing `fixed` as a re-check request, with the caveat that matters. True when measured: the AUDIT-BRIEF.md on disk then described 1d69336 while HEAD was 483a353. `bugdetect brief getyoursitelive --write` has since replaced it with one describing 483a353, so the condition does not hold right now. IT WILL HOLD AGAIN ON THE NEXT RUN AND THAT WILL BE CORRECT, not a defect in the probe: this pass commits source changes, so HEAD legitimately moves past the brief's commit. Per HANDOFF step 4 the audit record (AUDIT-REPLY.json + TODO.md; AUDIT-BRIEF.md is gitignored here and stays that way) is committed in a commit of its own, separate from the code fixes, so nothing but those files rides along -- but the code commits themselves are what will trip the check, and they should.",
+      "fids": [
+        "getyoursitelive/auditfiles/audit-brief-describes-an-older-commit:AUDIT-BRIEF.md"
+      ]
+    },
+    {
+      "class": "over-line-limit",
+      "findings": 1,
+      "worst_severity": "low",
+      "state": "waived",
+      "note": "WAIVED at 1296 lines, which is what Rule 26 step 6 prescribes for a file already over the line and is the answer HANDOFF asks for rather than leaving it open to be raised again. Why it grew: it was accepted at 1287 on 2026-12-01 and the 9 new lines are the integrity/crossorigin attributes added for VG142 on 2026-12-25 -- a security fix, not drift. The file does one job (print/PDF document generation for the leads pipeline: labels, two envelope formats, task list, map popup). The genuine item underneath its count is unchanged and is DUPLICATION, NOT LENGTH: printEnvelopes (239-474) and printEnvelopes2 (475-778) are near-identical, and per HANDOFF warning 5 lifting the shared part out may well make the count worse rather than better. Not doing it inside an audit pass, and saying so rather than implying it is done: nothing in this environment can render a page, so a wrong margin, a dropped QR code or a lost page break would ship silently on envelopes that go to real prospects. It is recorded in TODO.md as its own item. Re-measured today: 1296 lines (wc -l).",
+      "fids": [
+        "getyoursitelive/size/over-line-limit:src/app/admin/leads/print-utils.ts"
+      ]
     }
-  ]
+  ],
+  "carried_forward": "11 already-judged row(s) kept from the previous file; 6 new row(s) added. A judged row is never regenerated — see provenance._merge_reply. [2026-12-26 pass: every row now carries a verdict. Two classes were split because each was only half real -- typescript(no-misused-promises) into 4 fixed + 11 false-positive, typescript(no-floating-promises) into 1 fixed + 7 false-positive -- and the VG012 :211 fid was moved out of the previous pass's `fixed` row into this pass's false-positive row, since `fixed` records nothing and that fid was still open.]"
 }

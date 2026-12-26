@@ -74,6 +74,162 @@ attempts them.
 - [ ] **low** `gitstate` — `dirty-worktree` — 1 uncommitted change(s) in the working tree. <!-- bugdetect:fid getyoursitelive/gitstate/dirty-worktree -->
       - judged 2026-11-26: Still true at the moment of judging: `git status --porcelain` is ` M TODO.md`, one file. Left open rather than waived because the fixing pass will commit it as a matter of course -- and because the dirty file is the audit record itself, whi…
 
+## Judgement + fix pass — bugdetect, 2026-12-26 (judged_by: claude-opus-5)
+
+Brief measured at `483a353`, which was HEAD when this pass started. Thirty open
+findings in six classes. Two of them — oxlint's **type-aware** rules — had never
+actually been measured on this app: the 2026-11-26 row recorded that pass as
+having failed to load the tsconfig (`node_modules` was absent), so its silence
+proved nothing. `node_modules` is present now and the pass runs.
+
+**Still not ingested, and the brief proves it.** `ListAgents` on 2026-12-26
+again showed no session whose name starts `bugdetector`, so nothing could run
+`./bugdetect reply getyoursitelive` — for this pass or for the 2026-12-25 one.
+The evidence is in the brief itself: the reasons it carries for `VG405` and
+`over-line-limit` are still the **2026-12-02** ones, not the 2026-12-25 replies.
+(Several other rows from that pass *did* leave the open list — `VG1047`,
+`VG142`, `ships-with-no-tests`, `unpushed-commits` — but that is the probes no
+longer seeing them, which is the only thing `fixed` means there, not the reply
+landing.) `AUDIT-REPLY.json` is complete and committed and will be ingested
+whenever an auditor session opens; until then these keep being raised, because
+nothing there can tell an undecided finding from an unseen one.
+
+**The promise classes were 78 occurrences across 19 files. 21 were real and are
+fixed; the remaining 57 are false positives with a stated mechanism each, not a
+shrug.** Re-measured with the probe's own command
+(`oxlint --type-aware -A all -D typescript/no-floating-promises -D
+typescript/no-misused-promises -D typescript/await-thenable -D
+typescript/unbound-method -D typescript/no-misused-spread src tests`,
+oxlint 1.99.0 + tsgolint): **78 → 57**.
+
+### Fixed this pass
+
+- [x] **The login form's spinner never stopped on a network failure.**
+      `login-form.tsx` awaited `fetch("/api/auth/login")` with no `try`, so an
+      offline submit rejected out of the handler: `isFetching` stayed `true`,
+      the button stayed disabled, and nothing appeared on screen. Now caught,
+      with "Could not reach the server…" and the spinner cleared.
+- [x] **The public booking form swallowed failures silently.**
+      `home-page.tsx`'s `onSubmit` awaited `fetch("/api/booking")` unguarded,
+      and react-hook-form's `handleSubmit` **re-throws** whatever the submit
+      handler rejects with — so a customer's booking vanished with no success
+      state and no error on any network hiccup. The `!res.ok` branch said
+      nothing either. Both paths now set a `submitError` rendered through the
+      form's existing `FormError`; `ContactSection` takes it as an optional
+      prop (`submitError`), so edit mode is unaffected.
+- [x] **Both "Sign out" buttons failed silently.** `admin-header.tsx` and
+      `[slug]/admin/shop-admin-header.tsx` awaited the logout POST unguarded
+      and then navigated. A failed request leaves the session cookie *live*, so
+      the redirect bounced straight back off middleware. Now caught, and it says
+      so instead of pretending.
+- [x] **`/developer/states` lied about saving.** `toggleStateAction` throws on
+      `UNAUTHORIZED` and on a D1 failure, and it was called from a *synchronous*
+      `startTransition` callback — so the promise floated (unhandled rejection)
+      **and** `isPending` went false immediately, meaning the `disabled` guard
+      on the checkboxes never covered the save. Now awaited inside the
+      transition, with the optimistic flip reverted and a message on failure.
+- [x] **Twelve fire-and-forget saves in `tasks/[id]/task-detail-client.tsx`.**
+      Rename, toggle, select-all (×2), two bulk `fetch`es, bulk notes, notes
+      blur, complete, reopen, remove item — each an optimistic `setItems`
+      followed by a server action nobody awaited. A failure left the row looking
+      saved. Eleven now go through one local `save(run)` helper that awaits
+      inside the transition and raises a single `admin-banner--warn` ("Some
+      changes may not have been saved…"); the two `fetch` sites also check
+      `res.ok`, which a bare `fetch` never did. The file **already** used
+      `startTransition(async () => { await … })` in `handleAddLead`, so this is
+      its own idiom, not an imported one.
+      **The twelfth, `deleteTaskAction`, is deliberately NOT routed through
+      `save()`** — it ends in `redirect("/admin/tasks")`, and that navigation
+      travels as a thrown `NEXT_REDIRECT` the framework has to see, so catching
+      it risks swallowing the redirect. There is no browser here to prove which
+      way the client runtime settles that promise, so it keeps its original
+      shape with an explicit `void` and a comment.
+- [x] **Seven pointless `async` keywords.** `editor.tsx` (`handleSave`,
+      `handleDelete`), `account-actions.tsx` (×3 `handleSubmit`),
+      `forgot-password-form.tsx`, `reset-password-form.tsx` — all declared
+      `async` while awaiting nothing (every await is inside a nested
+      `startTransition(async …)`), so the returned promise could never reject
+      and the `async` carried no meaning. Removed: zero behaviour change, and
+      those findings are genuinely gone rather than suppressed. Same for
+      `duplicates-view.tsx`'s `handleTransferAndDelete`, which only calls
+      `setState`.
+      <!-- fids: oxlint_typed/typescript(no-misused-promises):{editor,account-actions,forgot-password-form,reset-password-form}, oxlint_typed/typescript(no-floating-promises):states-view -->
+
+### False positives — the mechanism, not a shrug
+
+- **32 of the 57 are `test()` calls** in `tests/*.test.ts`. Measured here, not
+  argued: `test()` from `node:test` returns a promise that **fulfils with
+  `undefined` even when the test throws** (checked directly, and a failing file
+  logs nothing to an `unhandledRejection` listener while the runner still exits
+  1). So the floating promise cannot become an unhandled rejection — which is
+  why typescript-eslint ships `allowForKnownSafePromises` for exactly this.
+  Awaiting them would be noise with no defect behind it.
+- **20 `no-misused-promises` attribute sites are handlers that cannot reject.**
+  The rule's hazard is a rejection React does not catch; each of these wraps
+  every await in its own `try`/`catch`: `zip-search.tsx` ×7 (`handleCitySearch`,
+  `handleSingleZipSearch`, `handleAdd`, and `handleAddAll`/`runBatchSearch`
+  which only await those), `domains-view.tsx` ×3 (`generateOne`, and
+  `generateAll` which awaits it), `migration-runner.tsx` (try/catch/finally),
+  `duplicates-view.tsx:260`, `prospect-forms.tsx` (`handleCopy`),
+  `contact-form.tsx`, `task-detail-client.tsx:206` (an async `setTimeout`
+  callback, fully guarded) — plus `login-form.tsx`, both headers and
+  `contact-section.tsx`, which are only in this category **because** of the
+  guards added above.
+- **5 remaining floating promises call something that cannot reject.**
+  `lead-cards.tsx:63,72` and `task-detail-client.tsx:241,256` call
+  `printEnvelopes` / `printEnvelopes2`, whose every await is internally guarded
+  (`fetchMargins` and `fetchOne` both swallow their own fetch errors by design,
+  so a missing screenshot degrades instead of failing). `duplicates-view.tsx:284`
+  calls `handleDelete` → `doDelete`, which is try/catch/**finally** and reports
+  through `setErrors`.
+
+### Waived
+
+- [x] **`VG014` dynamic code execution — `tests/serialize-script.test.ts:39`.**
+      True as stated: it is `new Function`. It is also the assertion — the test
+      proves the serializer's output parses as **JavaScript** in expression
+      position, which is the whole point of escaping U+2028/U+2029, and
+      `JSON.parse` (covered by the test above it) cannot show that. Input is a
+      literal in the same file, and `tests/` is not in the build. Swapping to
+      `node:vm` would only move it out of the pattern's reach, which is
+      rule-shopping, not a fix.
+      <!-- fid: scanner/VG014:tests/serialize-script.test.ts:39:1c8c75 -->
+- [x] **`over-line-limit` — `print-utils.ts` is 1296 lines.** Reopened because
+      it grew past the 1287 it was accepted at on 2026-12-01. The 9 lines are
+      the `integrity`/`crossorigin` attributes from the VG142 fix. Accepted at
+      1296 under the same rule, so it only returns if it grows again. The real
+      item underneath is unchanged and is **duplication, not length**:
+      `printEnvelopes` (239-474) and `printEnvelopes2` (475-778) are
+      near-identical. Deduplicating them is worth doing on its own merits, but
+      not inside an audit pass — nothing in this environment can render a page,
+      so a wrong margin or a dropped QR code would ship silently.
+      <!-- fid: size/over-line-limit:src/app/admin/leads/print-utils.ts -->
+
+### Settled by the code as it now stands
+
+- **`VG012` ×3 — `[slug]/page.tsx:190, :204, :211` — false positive.** :190 and
+  :211 are the two sinks fixed on 2026-12-25; both now pass through
+  `serializeForScript`, which escapes `<`, `>` and U+2028/9, and the scanner is
+  re-reporting them at their new line numbers because it cannot follow the
+  helper. :204 is `siteHTML` from `site-renderer.ts`, already ruled false
+  positive on 2026-11-12 and re-checked today: the only unescaped
+  interpolations there are the hardcoded `ICONS`, loop indices,
+  `new Date().getFullYear()` and `encodeURIComponent`'d map URLs — including
+  `extractCity`, whose one call site (`:585`) wraps it in `esc()`.
+- **`audit-brief-stale` — settled by the refresh.** The stale copy described
+  `1d69336`; `bugdetect brief … --write` replaced it with one describing
+  `483a353`. It will be raised again on the next run and that will be correct:
+  this pass commits source changes, so HEAD legitimately moves past the brief.
+
+**Verification for this pass** — `npx tsc --noEmit` exit 0 · `npm test` 32/32
+pass · `npm run lint` 34 errors, **the same 34 as before this pass** (all
+pre-existing; see the item below) · plain `oxlint` unchanged at 3 findings, all
+three already on the ledger as false positives · type-aware oxlint 78 → 57, each
+remaining one accounted for above. `npx next build` was **not** attempted: the
+2026-12-25 note records that it cannot complete here because Turbopack's own
+`next/font/google` fetcher does not use the sandbox proxy. **No rendering, no
+browser and no deploy was checked — every claim above is about source.**
+
 ## Judgement + fix pass — bugdetect, 2026-12-25 (judged_by: claude-opus-5)
 
 Brief measured at `1d69336`; all 22 open findings judged against the code and
